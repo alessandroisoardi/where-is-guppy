@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Where is Guppy? 🌸</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
+:root {
+  --font:'Nunito',system-ui,sans-serif;
+  --sky-top:#5bb8e8; --sky-bot:#a8ddf5;
+  --grass:#6dbf45; --grass2:#5aaa38;
+  --dirt:#c8a96e; --dirt2:#b09050;
+  --water:#60b8e0; --water2:#4aa8d0;
+  --path:#d4bc96;
+  --bubble-bg:#fffdf0; --bubble-br:#e8c870;
+  --ui-bg:rgba(255,252,240,0.96);
+  --text:#3a2510; --btn-border:#e0b060;
+}
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap');
+html,body { width:100%; height:100%; overflow:hidden; font-family:var(--font); background:#5bb8e8; }
+
+#world { position:relative; width:100vw; height:100dvh; overflow:hidden; }
+
+#sky {
+  position:absolute; inset:0; bottom:46%;
+  background:linear-gradient(180deg,var(--sky-top) 0%,var(--sky-bot) 100%);
+}
+#sun {
+  position:absolute; top:14px; right:18px; width:48px; height:48px; border-radius:50%;
+  background:radial-gradient(circle at 40% 40%,#ffe87a,#ffcc00);
+  box-shadow:0 0 0 8px rgba(255,220,60,.22),0 0 0 18px rgba(255,220,60,.10);
+}
+.cloud { position:absolute; opacity:.88; animation:cloud-drift linear infinite; }
+@keyframes cloud-drift { from{transform:translateX(-130%)} to{transform:translateX(110vw)} }
+#ground {
+  position:absolute; left:0; right:0; bottom:0; top:54%;
+  background:linear-gradient(180deg,var(--grass) 0%,var(--grass2) 10%,var(--dirt) 22%,var(--dirt2) 100%);
+}
+#pond {
+  position:absolute;
+  background:radial-gradient(ellipse at 35% 35%,#88cce8,var(--water) 60%,var(--water2));
+  border-radius:50%; border:3px solid #4898c0;
+}
+#pond::after {
+  content:''; position:absolute; top:22%; left:18%; width:55%; height:18%;
+  background:rgba(255,255,255,.28); border-radius:50%;
+}
+#path-el { position:absolute; background:var(--path); border-radius:40px; border:2px solid #c0a878; }
+.flower {
+  position:absolute; font-size:16px; line-height:1;
+  transform-origin:50% 100%; animation:sway 2.4s ease-in-out infinite;
+}
+@keyframes sway { 0%,100%{transform:rotate(-7deg)} 50%{transform:rotate(7deg)} }
+.tree { position:absolute; }
+#house { position:absolute; }
+
+/* ── CHARACTERS ── */
+#guppy-wrap { position:absolute; z-index:10; transition:left .35s cubic-bezier(.4,0,.2,1); }
+#guppy-wrap.walking { animation:bob .38s ease-in-out infinite; }
+#guppy-wrap.running  { animation:run .14s ease-in-out infinite; }
+#guppy-wrap.napping  { animation:none !important; }
+@keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+@keyframes run { 0%,100%{transform:translateY(0) rotate(-4deg)} 50%{transform:translateY(-7px) rotate(4deg)} }
+
+#puppy-wrap {
+  position:absolute; z-index:9; display:none;
+  transition:left .9s cubic-bezier(.4,0,.2,1),bottom .5s;
+}
+#puppy-wrap.visible { display:block; }
+#puppy-wrap.trotting { animation:ptrot .22s ease-in-out infinite; }
+@keyframes ptrot { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+
+#blanket {
+  position:absolute; z-index:11; display:none;
+  border-radius:6px; border:2.5px solid #e0a050;
+  background:repeating-linear-gradient(45deg,#f5d09a 0 5px,#f5c270 5px 12px);
+}
+#item-carried {
+  position:absolute; font-size:24px; top:-30px; right:-10px;
+  animation:item-bob .45s ease-in-out infinite; pointer-events:none;
+}
+@keyframes item-bob { 0%,100%{transform:rotate(-12deg) translateY(0)} 50%{transform:rotate(12deg) translateY(-5px)} }
+
+/* ── ZZZ ── */
+#zzz-wrap { position:absolute; pointer-events:none; z-index:12; display:none; }
+.zzz { position:absolute; font-weight:900; color:#7ac8e8; opacity:0; animation:zzz-up 2.4s ease-in-out infinite; }
+.zzz:nth-child(1){font-size:13px;left:4px;animation-delay:0s;}
+.zzz:nth-child(2){font-size:17px;left:14px;animation-delay:.7s;}
+.zzz:nth-child(3){font-size:22px;left:6px;animation-delay:1.4s;}
+@keyframes zzz-up {
+  0%{opacity:0;transform:translateY(0) rotate(-8deg)} 40%{opacity:1}
+  100%{opacity:0;transform:translateY(-46px) rotate(14deg)}
+}
+
+/* ── SPEECH BUBBLE ── */
+#bubble {
+  position:absolute; z-index:20; pointer-events:none;
+  background:var(--bubble-bg); border:2.5px solid var(--bubble-br);
+  border-radius:14px; padding:7px 12px;
+  font-size:13px; font-weight:800; color:var(--text);
+  max-width:160px; text-align:center; line-height:1.4;
+  animation:bpop .22s ease; display:none;
+}
+#bubble::after {
+  content:''; position:absolute; bottom:-11px; left:16px;
+  border:8px solid transparent; border-top:11px solid var(--bubble-br);
+}
+#bubble::before {
+  content:''; position:absolute; bottom:-8px; left:18px;
+  border:6px solid transparent; border-top:9px solid var(--bubble-bg); z-index:1;
+}
+@keyframes bpop { 0%{transform:scale(.65);opacity:0} 100%{transform:scale(1);opacity:1} }
+
+/* ── INSECTS ── */
+.insect {
+  position:absolute; z-index:15; font-size:24px; cursor:pointer;
+  animation:fly 3s ease-in-out infinite;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.15));
+}
+@keyframes fly {
+  0%{transform:translate(0,0)} 20%{transform:translate(18px,-22px) rotate(15deg)}
+  40%{transform:translate(-8px,-38px) rotate(-12deg)} 60%{transform:translate(28px,-18px) rotate(18deg)}
+  80%{transform:translate(-12px,-10px) rotate(-8deg)} 100%{transform:translate(0,0)}
+}
+
+/* ── NET SWING ── */
+@keyframes net-swing {
+  0%  {transform:rotate(-70deg) scale(1.3);opacity:1;}
+  45% {transform:rotate(25deg) scale(1.4);opacity:1;}
+  75% {transform:rotate(45deg) scale(1.1);opacity:.8;}
+  100%{transform:rotate(15deg) scale(.7);opacity:0;}
+}
+.net-anim {
+  position:absolute; font-size:44px; z-index:22; pointer-events:none;
+  transform-origin:bottom left; animation:net-swing .6s ease-out forwards;
+}
+
+/* ── HUD ── */
+#hud {
+  position:absolute; top:12px; left:50%; transform:translateX(-50%);
+  z-index:30; display:flex; align-items:center; gap:8px;
+  background:var(--ui-bg); border:2px solid var(--btn-border); border-radius:30px; padding:7px 16px;
+  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  box-shadow:0 3px 14px rgba(0,0,0,.14);
+}
+#hud .lbl { font-size:11px; font-weight:900; color:#9a7a50; letter-spacing:.6px; }
+#bar-outer { width:110px; height:13px; background:#f0e8d0; border-radius:10px; border:1.5px solid #d4b896; overflow:hidden; }
+#bar-inner { height:100%; border-radius:10px; transition:width .5s ease,background-color .5s ease; }
+#hap-num { font-size:13px; font-weight:900; color:var(--text); min-width:34px; }
+#face { font-size:20px; }
+
+/* ── NET BUTTON (floats above drawer during attack) ── */
+#net-btn {
+  position:absolute; z-index:36; display:none;
+  left:50%; transform:translateX(-50%);
+  background:#fff3c0; border:3px solid #e0a020; border-radius:22px;
+  padding:11px 30px; font-family:var(--font); font-size:16px; font-weight:900;
+  color:#7a5010; cursor:pointer; white-space:nowrap;
+  box-shadow:0 4px 0 #c08010, 0 0 0 4px rgba(240,180,0,.25);
+  transition:transform .1s,box-shadow .1s;
+  animation:net-pulse 1s ease-in-out infinite;
+}
+#net-btn:active { transform:translateX(-50%) translateY(3px); box-shadow:0 1px 0 #c08010; }
+@keyframes net-pulse {
+  0%,100%{ box-shadow:0 4px 0 #c08010,0 0 0 4px rgba(240,180,0,.25); }
+  50%    { box-shadow:0 4px 0 #c08010,0 0 0 8px rgba(240,180,0,.45); }
+}
+
+/* ── BOTTOM DRAWER ── */
+#drawer {
+  position:absolute; bottom:0; left:0; right:0; z-index:30;
+  background:var(--ui-bg); border-top:2px solid var(--btn-border);
+  border-radius:20px 20px 0 0;
+  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  box-shadow:0 -4px 20px rgba(0,0,0,.14);
+  transition:transform .3s cubic-bezier(.4,0,.2,1);
+}
+#drawer-handle {
+  width:38px; height:5px; background:#d4b896; border-radius:3px;
+  margin:10px auto 0; cursor:pointer;
+}
+#tab-bar {
+  display:flex; padding:6px 8px 0;
+  border-bottom:1.5px solid rgba(210,180,140,.4);
+}
+.tab {
+  flex:1; background:none; border:none; border-bottom:3px solid transparent;
+  font-family:var(--font); font-size:11px; font-weight:900; color:#9a7a50;
+  padding:5px 2px 7px; cursor:pointer; text-align:center;
+  transition:color .15s,border-color .15s;
+}
+.tab.active { color:var(--text); border-bottom-color:var(--btn-border); }
+.tab-panel { display:none; padding:8px 8px 14px; }
+.tab-panel.active { display:flex; flex-wrap:wrap; gap:7px; justify-content:center; }
+.btn {
+  background:rgba(255,252,240,.92); border:2px solid var(--btn-border); border-radius:14px;
+  padding:7px 10px; font-family:var(--font); font-size:11px; font-weight:900;
+  color:var(--text); cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; gap:2px;
+  min-width:72px; flex:1; max-width:110px;
+  box-shadow:0 3px 0 rgba(0,0,0,.10); transition:transform .1s,box-shadow .1s;
+}
+.btn:active { transform:translateY(2px); box-shadow:0 1px 0 rgba(0,0,0,.10); }
+.btn .ico { font-size:22px; }
+.btn.nap  { border-color:#90c8e8; }
+.btn.bad  { border-color:#f0a0a0; }
+
+/* ── FLOATERS ── */
+.floater {
+  position:absolute; z-index:25; pointer-events:none;
+  font-size:16px; font-weight:900; animation:float-up 1.8s ease forwards; white-space:nowrap;
+  text-shadow:0 1px 5px rgba(0,0,0,.18);
+}
+@keyframes float-up {
+  0%{opacity:1;transform:translateY(0) scale(1)} 65%{opacity:1;transform:translateY(-55px) scale(1.18)}
+  100%{opacity:0;transform:translateY(-85px) scale(.9)}
+}
+
+/* ── TOAST ── */
+#toast {
+  position:absolute; top:68px; left:50%; transform:translateX(-50%);
+  background:rgba(255,252,240,.97); border:2px solid var(--btn-border); border-radius:14px;
+  padding:9px 20px; font-size:13px; font-weight:800; color:var(--text);
+  z-index:40; pointer-events:none; display:none; text-align:center; max-width:290px;
+  box-shadow:0 4px 14px rgba(0,0,0,.12);
+}
+
+/* ── TITLE ── */
+#title {
+  position:fixed; inset:0; z-index:100;
+  background:linear-gradient(180deg,#5bb8e8 0%,#a8ddf5 45%,#6dbf45 100%);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; padding:32px;
+}
+#title h1 { font-size:30px; font-weight:900; color:#3a2510; text-align:center; line-height:1.25; text-shadow:0 2px 0 rgba(255,255,255,.55); }
+#title p  { font-size:14px; font-weight:700; color:#5a3e20; text-align:center; max-width:290px; line-height:1.65; }
+#start-btn {
+  background:#f5c870; border:3px solid #d09840; border-radius:18px; padding:13px 38px;
+  font-family:var(--font); font-size:17px; font-weight:900; color:#3a2510; cursor:pointer;
+  box-shadow:0 4px 0 #b07828; transition:transform .1s,box-shadow .1s;
+}
+#start-btn:active { transform:translateY(3px); box-shadow:0 1px 0 #b07828; }
+</style>
+</head>
+<body>
+
+<div id="title">
+  <div style="font-size:72px;line-height:1">🌸</div>
+  <h1>Where is Guppy? 🐾</h1>
+  <p>Keep Guppy happy all day! Feed her pasta, pour her a cocktail, and let her nap. Watch out for pesky insects — and swing that net! 🥅</p>
+  <button id="start-btn" onclick="startGame()">✨ Let's Go!</button>
+</div>
+
+<div id="world">
+  <div id="sky"></div>
+  <div id="sun"></div>
+  <div id="ground"></div>
+  <div id="path-el"></div>
+  <div id="pond"></div>
+  <div id="house"></div>
+
+  <div id="blanket"></div>
+  <div id="puppy-wrap"></div>
+  <div id="guppy-wrap"></div>
+  <div id="zzz-wrap">
+    <span class="zzz">z</span><span class="zzz">z</span><span class="zzz">Z</span>
+  </div>
+  <div id="bubble"></div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <span class="lbl">HAPPY</span>
+    <div id="bar-outer"><div id="bar-inner" style="width:70%"></div></div>
+    <span id="hap-num">70</span>
+    <span id="face">😊</span>
+  </div>
+
+  <!-- Net button: only shown during insect attack -->
+  <button id="net-btn" onclick="swingNet()">🥅 Swing the Net!</button>
+
+  <!-- BOTTOM DRAWER -->
+  <div id="drawer">
+    <div id="drawer-handle" onclick="toggleDrawer()"></div>
+    <div id="tab-bar">
+      <button class="tab active" onclick="switchTab(this,'pasta')">🍝 Pasta</button>
+      <button class="tab" onclick="switchTab(this,'drinks')">🍸 Drinks</button>
+      <button class="tab" onclick="switchTab(this,'rest')">💤 Rest</button>
+      <button class="tab" onclick="switchTab(this,'troll')">😈 Troll</button>
+    </div>
+    <div id="tab-pasta" class="tab-panel active">
+      <button class="btn" onclick="order('carbonara')"><span class="ico">🍝</span>Carbonara<br><small style="color:#9a7a50">+50 😍</small></button>
+      <button class="btn" onclick="order('pesto')"><span class="ico">🌿</span>Pesto<br><small style="color:#9a7a50">+30 😋</small></button>
+      <button class="btn" onclick="order('amatriciana')"><span class="ico">🍅</span>Amatriciana<br><small style="color:#9a7a50">+10 🙂</small></button>
+    </div>
+    <div id="tab-drinks" class="tab-panel">
+      <button class="btn" onclick="order('hugo')"><span class="ico">🍸</span>Hugo Spritz<br><small style="color:#9a7a50">+50 🥂</small></button>
+      <button class="btn" onclick="order('espresso')"><span class="ico">🍹</span>Espresso M.<br><small style="color:#9a7a50">+25 😏</small></button>
+    </div>
+    <div id="tab-rest" class="tab-panel">
+      <button class="btn nap" style="min-width:140px" onclick="order('nap')"><span class="ico">💤</span>Nap Time<br><small style="color:#7aaccc">+40 😴</small></button>
+    </div>
+    <div id="tab-troll" class="tab-panel">
+      <button class="btn bad" onclick="order('beer')"><span class="ico">🍺</span>Beer<br><small style="color:#c05050">−50 🤢</small></button>
+      <button class="btn bad" onclick="order('icecream')"><span class="ico">🍦</span>Ice Cream<br><small style="color:#c05050">−50 😤</small></button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+const S = {
+  happiness:70, state:'idle',
+  puppyVisible:false, puppyState:'idle',
+  insectActive:false, insectEl:null, insectType:'',
+  bubbleTimer:null, napTimer:null,
+  needsRecovery:false,
+  gX:0, gBottom:0, W:0, H:0,
+  drawerOpen:true, drawerH:0,
+  _panicInterval:null, _toastTimer:null,
+};
+
+const world    = document.getElementById('world');
+const guppy    = document.getElementById('guppy-wrap');
+const puppy    = document.getElementById('puppy-wrap');
+const bubble   = document.getElementById('bubble');
+const zzzWrap  = document.getElementById('zzz-wrap');
+const blanket  = document.getElementById('blanket');
+const barInner = document.getElementById('bar-inner');
+const hapNum   = document.getElementById('hap-num');
+const face     = document.getElementById('face');
+const toast    = document.getElementById('toast');
+const drawer   = document.getElementById('drawer');
+const netBtn   = document.getElementById('net-btn');
+
+// ── DRAWER ──
+function toggleDrawer() {
+  S.drawerOpen = !S.drawerOpen;
+  drawer.style.transform = S.drawerOpen ? 'translateY(0)' : 'translateY(calc(100% - 28px))';
+}
+function switchTab(tabEl, name) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  tabEl.classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  if (!S.drawerOpen) { S.drawerOpen=true; drawer.style.transform='translateY(0)'; }
+}
+
+// ── GUPPY SVG ──
+function guppySVG(state, mirrored) {
+  const g = mirrored ? 'transform="scale(-1,1) translate(-60,0)"' : '';
+  const eyeR = state==='napping'
+    ? `<path d="M22,18 Q24,20 26,18" stroke="#3a2510" stroke-width="1.5" fill="none"/>`
+    : state==='panicking'
+    ? `<circle cx="24" cy="18" r="2.8" fill="#3a2510"/><circle cx="23.3" cy="17.2" r=".9" fill="white"/>`
+    : `<circle cx="24" cy="18" r="2.2" fill="#3a2510"/><circle cx="23.6" cy="17.5" r=".7" fill="white"/>`;
+  const eyeL = state==='napping'
+    ? `<path d="M33,18 Q35,20 37,18" stroke="#3a2510" stroke-width="1.5" fill="none"/>`
+    : state==='panicking'
+    ? `<circle cx="35" cy="18" r="2.8" fill="#3a2510"/><circle cx="34.3" cy="17.2" r=".9" fill="white"/>`
+    : `<circle cx="35" cy="18" r="2.2" fill="#3a2510"/><circle cx="34.6" cy="17.5" r=".7" fill="white"/>`;
+  const mouth = (state==='eating'||state==='drinking')
+    ? `<path d="M27,24 Q30,27 33,24" stroke="#3a2510" stroke-width="1.5" fill="none"/>`
+    : state==='napping'
+    ? `<path d="M28,25 Q30,26 32,25" stroke="#3a2510" stroke-width="1.2" fill="none"/>`
+    : state==='panicking'
+    ? `<ellipse cx="30" cy="25" rx="4.5" ry="3.5" fill="#3a2510"/>`
+    : `<path d="M27,23 Q30,26 33,23" stroke="#3a2510" stroke-width="1.5" fill="none"/>`;
+  const blush = (state==='eating'||state==='drinking')
+    ? `<ellipse cx="21" cy="22" rx="3.5" ry="2.2" fill="rgba(255,150,130,.5)"/>
+       <ellipse cx="39" cy="22" rx="3.5" ry="2.2" fill="rgba(255,150,130,.5)"/>` : '';
+  const sweat = state==='panicking'
+    ? `<ellipse cx="42" cy="12" rx="3" ry="4" fill="#a8ddf5" opacity=".9"/>` : '';
+  const lo = (state==='walking'||state==='running') ? (state==='running'?8:4) : 0;
+  return `<svg width="60" height="90" viewBox="0 0 60 90" xmlns="http://www.w3.org/2000/svg">
+  <g ${g}>
+    <ellipse cx="30" cy="10" rx="13" ry="11" fill="#1a0a00"/>
+    <circle cx="20" cy="9" r="5" fill="#1a0a00"/>
+    <circle cx="40" cy="9" r="5" fill="#1a0a00"/>
+    <circle cx="18" cy="14" r="4" fill="#1a0a00"/>
+    <circle cx="42" cy="14" r="4" fill="#1a0a00"/>
+    <circle cx="22" cy="5" r="4.5" fill="#1a0a00"/>
+    <circle cx="30" cy="3" r="4.5" fill="#1a0a00"/>
+    <circle cx="38" cy="5" r="4.5" fill="#1a0a00"/>
+    <circle cx="16" cy="10" r="3.5" fill="#1a0a00"/>
+    <circle cx="44" cy="10" r="3.5" fill="#1a0a00"/>
+    <ellipse cx="30" cy="20" rx="14" ry="13" fill="#f5d5b8"/>
+    ${blush}${sweat}${eyeR}${eyeL}${mouth}
+    <rect x="26" y="32" width="8" height="7" rx="3" fill="#f5d5b8"/>
+    <path d="M14,38 Q12,55 14,70 L46,70 Q48,55 46,38 Q38,33 30,33 Q22,33 14,38Z" fill="white"/>
+    <path d="M24,38 L30,46 L36,38" stroke="#d0d0d0" stroke-width="1.5" fill="none"/>
+    <circle cx="30" cy="50" r="1.5" fill="#d0c0b0"/>
+    <circle cx="30" cy="57" r="1.5" fill="#d0c0b0"/>
+    <path d="M14,52 Q10,56 12,62 Q14,68 18,70" stroke="#e8e8e8" stroke-width="1" fill="none"/>
+    <path d="M46,52 Q50,56 48,62 Q46,68 42,70" stroke="#e8e8e8" stroke-width="1" fill="none"/>
+    <ellipse cx="30" cy="69" rx="16" ry="5" fill="#2a2a3a"/>
+    <rect x="22" y="66" width="7" height="${18+lo}" rx="3" fill="#2a2a3a"/>
+    <rect x="31" y="66" width="7" height="${18-lo}" rx="3" fill="#2a2a3a"/>
+    <rect x="21" y="${84+lo}" width="9" height="5" rx="2.5" fill="#5a4030"/>
+    <rect x="30" y="${84-lo}" width="9" height="5" rx="2.5" fill="#5a4030"/>
+  </g></svg>`;
+}
+
+// ── PUPPY SVG ──
+function puppySVG(mirrored) {
+  const g = mirrored ? 'transform="scale(-1,1) translate(-70,0)"' : '';
+  return `<svg width="70" height="55" viewBox="0 0 70 55" xmlns="http://www.w3.org/2000/svg">
+  <g ${g}>
+    <path d="M58,18 Q70,10 68,24" stroke="#e8c870" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <ellipse cx="35" cy="34" rx="22" ry="14" fill="#e8c870"/>
+    <path d="M15,28 Q18,24 22,28" stroke="#d4a840" stroke-width="1.5" fill="none"/>
+    <path d="M22,24 Q26,20 30,24" stroke="#d4a840" stroke-width="1.5" fill="none"/>
+    <path d="M30,24 Q34,20 38,24" stroke="#d4a840" stroke-width="1.5" fill="none"/>
+    <path d="M38,24 Q42,20 46,24" stroke="#d4a840" stroke-width="1.5" fill="none"/>
+    <path d="M46,26 Q50,22 54,26" stroke="#d4a840" stroke-width="1.5" fill="none"/>
+    <ellipse cx="16" cy="24" rx="13" ry="12" fill="#e8c870"/>
+    <ellipse cx="6"  cy="16" rx="5" ry="7" fill="#d4a840" transform="rotate(-20,6,16)"/>
+    <ellipse cx="26" cy="14" rx="5" ry="7" fill="#d4a840" transform="rotate(20,26,14)"/>
+    <path d="M8,18 Q10,14 13,18" stroke="#d4a840" stroke-width="1.5" fill="none"/>
+    <path d="M13,16 Q16,12 19,16" stroke="#d4a840" stroke-width="1.5" fill="none"/>
+    <path d="M18,17 Q21,13 24,17" stroke="#d4a840" stroke-width="1.5" fill="none"/>
+    <circle cx="12" cy="22" r="2.5" fill="#3a2510"/><circle cx="11.5" cy="21.5" r=".8" fill="white"/>
+    <circle cx="21" cy="21" r="2"   fill="#3a2510"/><circle cx="20.6" cy="20.5" r=".7" fill="white"/>
+    <ellipse cx="16" cy="27.5" rx="2" ry="1.2" fill="#3a2510"/>
+    <path d="M14,30 Q16,32 18,30" stroke="#3a2510" stroke-width="1.2" fill="none"/>
+    <path d="M15,31 Q16,34 17,31" fill="#f08080"/>
+    <rect x="18" y="44" width="6" height="10" rx="3" fill="#e8c870"/>
+    <rect x="27" y="44" width="6" height="10" rx="3" fill="#e8c870"/>
+    <rect x="38" y="44" width="6" height="10" rx="3" fill="#e8c870"/>
+    <rect x="47" y="44" width="6" height="10" rx="3" fill="#e8c870"/>
+    <ellipse cx="21" cy="53" rx="4" ry="2.5" fill="#d4a840"/>
+    <ellipse cx="30" cy="53" rx="4" ry="2.5" fill="#d4a840"/>
+    <ellipse cx="41" cy="53" rx="4" ry="2.5" fill="#d4a840"/>
+    <ellipse cx="50" cy="53" rx="4" ry="2.5" fill="#d4a840"/>
+  </g></svg>`;
+}
+
+// ── WORLD ──
+function buildWorld() {
+  S.W = window.innerWidth; S.H = window.innerHeight;
+  const groundY = S.H * 0.54;
+  const dh = drawer.offsetHeight || 148;
+  S.drawerH = dh;
+  // Play zone is above the drawer; Guppy sits near the ground line inside it
+  S.gBottom = dh + (S.H - dh) * 0.12;
+
+  document.getElementById('path-el').style.cssText =
+    `left:${S.W*.26}px;bottom:${S.H*.10}px;width:${S.W*.48}px;height:${S.H*.20}px;position:absolute;`;
+  document.getElementById('pond').style.cssText =
+    `left:${S.W*.03}px;bottom:${S.H*.08}px;width:${S.W*.17}px;height:${S.H*.09}px;position:absolute;`;
+
+  buildHouse();
+  addTree(S.W*.74, groundY-S.H*.28, .9);
+  addTree(S.W*.84, groundY-S.H*.23, .74);
+  addTree(S.W*.05, groundY-S.H*.30, 1.0);
+  addCloud(S.H*.08, S.W*.08, 80,30,22);
+  addCloud(S.H*.13, S.W*.48,100,35,17);
+  addCloud(S.H*.06, S.W*.74, 70,26,20);
+
+  const fe=['🌸','🌼','🌺','🌻','💐','🌷','🌼','🌸'];
+  [[S.W*.22,groundY+7],[S.W*.38,groundY+4],[S.W*.54,groundY+6],[S.W*.63,groundY+9],
+   [S.W*.14,groundY+13],[S.W*.70,groundY+7],[S.W*.46,groundY+11],[S.W*.30,groundY+15]]
+  .forEach(([x,y],i)=>{
+    const f=document.createElement('div'); f.className='flower';
+    f.textContent=fe[i]; f.style.cssText=`left:${x}px;top:${y}px;animation-delay:${(i*.4)%2.4}s`;
+    world.appendChild(f);
+  });
+
+  S.gX = S.W * 0.42;
+  positionGuppy(false);
+  guppy.innerHTML = guppySVG('idle',false);
+  puppy.style.left   = (S.W+80)+'px';
+  puppy.style.bottom = (S.gBottom-5)+'px';
+  puppy.innerHTML    = puppySVG(true);
+
+  // Net button sits just above the drawer
+  netBtn.style.bottom = (dh+14)+'px';
+}
+
+function buildHouse() {
+  const h=document.getElementById('house');
+  const gY=S.H*.54, hw=S.W*.22, hh=S.W*.20, hx=S.W*.72, hy=gY-hh+6;
+  h.style.cssText=`left:${hx}px;top:${hy}px;width:${hw}px;height:${hh}px;position:absolute;`;
+  h.innerHTML=`<svg width="${hw}" height="${hh+30}" viewBox="0 0 110 120" xmlns="http://www.w3.org/2000/svg">
+    <rect x="5" y="45" width="100" height="70" rx="4" fill="#f5e0a8" stroke="#d4b870" stroke-width="1.5"/>
+    <polygon points="0,50 55,4 110,50" fill="#d06040" stroke="#b04828" stroke-width="1.5"/>
+    <polygon points="2,50 55,6 108,50" fill="#e07050"/>
+    <rect x="72" y="10" width="14" height="22" rx="2" fill="#c87860" stroke="#a05840" stroke-width="1"/>
+    <rect x="40" y="85" width="26" height="30" rx="5" fill="#8b5e3c" stroke="#6a4428" stroke-width="1.5"/>
+    <circle cx="62" cy="101" r="2.5" fill="#c8a050"/>
+    <rect x="10" y="58" width="26" height="22" rx="4" fill="#a8d8f0" stroke="#7ab8d8" stroke-width="1.5"/>
+    <line x1="23" y1="58" x2="23" y2="80" stroke="#7ab8d8" stroke-width="1"/>
+    <line x1="10" y1="69" x2="36" y2="69" stroke="#7ab8d8" stroke-width="1"/>
+    <rect x="72" y="58" width="26" height="22" rx="4" fill="#a8d8f0" stroke="#7ab8d8" stroke-width="1.5"/>
+    <line x1="85" y1="58" x2="85" y2="80" stroke="#7ab8d8" stroke-width="1"/>
+    <line x1="72" y1="69" x2="98" y2="69" stroke="#7ab8d8" stroke-width="1"/>
+    <rect x="8" y="79" width="30" height="8" rx="3" fill="#d06040"/>
+    <text x="10" y="87" font-size="8">🌸🌺🌸</text>
+  </svg>`;
+}
+function addTree(x,y,sc) {
+  const t=document.createElement('div'); t.className='tree';
+  const w=80*sc, h=110*sc;
+  t.style.cssText=`left:${x-w/2}px;top:${y}px;width:${w}px;height:${h}px;position:absolute;z-index:2;`;
+  t.innerHTML=`<svg width="${w}" height="${h}" viewBox="0 0 80 110" xmlns="http://www.w3.org/2000/svg">
+    <rect x="32" y="72" width="16" height="38" rx="4" fill="#7a4e2c"/>
+    <ellipse cx="40" cy="50" rx="32" ry="36" fill="#4ab830"/>
+    <ellipse cx="26" cy="40" rx="18" ry="20" fill="#5ac840"/>
+    <ellipse cx="52" cy="38" rx="16" ry="18" fill="#52c038"/>
+    <ellipse cx="40" cy="28" rx="20" ry="18" fill="#5ad048"/>
+    <ellipse cx="30" cy="30" rx="10" ry="12" fill="#62d858"/>
+    <ellipse cx="50" cy="32" rx="10" ry="10" fill="#5ad050"/>
+  </svg>`;
+  world.appendChild(t);
+}
+function addCloud(y,x,w,h,dur) {
+  const c=document.createElement('div'); c.className='cloud';
+  c.style.cssText=`top:${y}px;left:${x}px;width:${w}px;height:${h}px;animation-duration:${dur}s;animation-delay:${-Math.random()*dur}s;`;
+  c.innerHTML=`<svg width="${w}" height="${h+20}" viewBox="0 0 ${w} ${h+20}" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="${w/2}"   cy="${h}"    rx="${w/2-2}"  ry="${h*.4}"  fill="white"/>
+    <ellipse cx="${w*.35}" cy="${h*.65}" rx="${w*.28}"  ry="${h*.55}" fill="white"/>
+    <ellipse cx="${w*.62}" cy="${h*.6}"  rx="${w*.24}"  ry="${h*.48}" fill="white"/>
+    <ellipse cx="${w*.2}"  cy="${h*.8}"  rx="${w*.18}"  ry="${h*.36}" fill="white"/>
+  </svg>`;
+  world.appendChild(c);
+}
+
+function positionGuppy(tr) {
+  guppy.style.transition = tr ? 'left .35s cubic-bezier(.4,0,.2,1)' : 'none';
+  guppy.style.left   = S.gX+'px';
+  guppy.style.bottom = S.gBottom+'px';
+}
+function syncOverlays() {
+  zzzWrap.style.left   = (S.gX+10)+'px';
+  zzzWrap.style.bottom = (S.gBottom+72)+'px';
+  bubble.style.left    = (S.gX+8)+'px';
+  bubble.style.bottom  = (S.gBottom+88)+'px';
+  blanket.style.left   = (S.gX-5)+'px';
+  blanket.style.bottom = (S.gBottom-4)+'px';
+  blanket.style.width  = '72px';
+  blanket.style.height = '34px';
+}
+
+// ── HAPPINESS ──
+function adjustHappiness(delta) {
+  S.happiness = Math.max(0,Math.min(100,S.happiness+delta));
+  updateHUD(); spawnFloater(delta);
+}
+function updateHUD() {
+  const h=S.happiness;
+  barInner.style.width=h+'%';
+  barInner.style.backgroundColor=h>=60?'#52c041':h>=30?'#f0c030':'#e84030';
+  hapNum.textContent=Math.round(h);
+  face.textContent=h>=70?'😊':h>=50?'🙂':h>=30?'😕':h>=10?'😢':'😭';
+}
+function spawnFloater(delta) {
+  const f=document.createElement('div'); f.className='floater';
+  f.textContent=delta>0?`+${delta} 💛`:`${delta} 💔`;
+  f.style.color=delta>0?'#2a8f30':'#c03020';
+  f.style.left  =(S.gX+20+Math.random()*30-15)+'px';
+  f.style.bottom=(S.gBottom+94)+'px';
+  world.appendChild(f); setTimeout(()=>f.remove(),1900);
+}
+function showBubble(text,dur=2600) {
+  bubble.textContent=text; bubble.style.display='block';
+  bubble.style.animation='none'; void bubble.offsetWidth; bubble.style.animation='bpop .22s ease';
+  syncOverlays(); clearTimeout(S.bubbleTimer);
+  S.bubbleTimer=setTimeout(()=>bubble.style.display='none',dur);
+}
+function showToast(text,ms=2400) {
+  toast.textContent=text; toast.style.display='block';
+  clearTimeout(S._toastTimer);
+  S._toastTimer=setTimeout(()=>toast.style.display='none',ms);
+}
+
+// ── ITEMS ──
+const ITEMS={
+  carbonara:  {emoji:'🍝',label:'Carbonara!',  delta:+50,type:'pasta',   chance:.82},
+  pesto:      {emoji:'🌿',label:'Pesto!',       delta:+30,type:'pasta',   chance:.82},
+  amatriciana:{emoji:'🍅',label:'Amatriciana!', delta:+10,type:'pasta',   chance:.82},
+  hugo:       {emoji:'🍸',label:'Hugo Spritz!', delta:+50,type:'cocktail',chance:.82},
+  espresso:   {emoji:'🍹',label:'Espresso M.!', delta:+25,type:'cocktail',chance:.82},
+  nap:        {emoji:'💤',label:'Nap time~',    delta:+40,type:'nap',     chance:1.0},
+  beer:       {emoji:'🍺',label:'Ugh, beer!',   delta:-50,type:'bad',     chance:1.0},
+  icecream:   {emoji:'🍦',label:'Eww, no!',     delta:-50,type:'bad',     chance:1.0},
+};
+const MISTAKES={
+  carbonara:  ['beer','icecream','pesto'],
+  pesto:      ['amatriciana','icecream'],
+  amatriciana:['pesto','icecream'],
+  hugo:       ['beer','espresso'],
+  espresso:   ['hugo','beer'],
+};
+
+function order(key) {
+  if(S.state==='panicking'||S.state==='napping'){showToast('Not now! 😬');return;}
+  if(S.puppyVisible&&S.puppyState!=='idle'){showToast('The pup is already on it! 🐾');return;}
+  const item=ITEMS[key]; if(!item) return;
+  if(key==='nap'){startNap();return;}
+  let dk=key;
+  if(Math.random()>item.chance&&MISTAKES[key]){
+    const m=MISTAKES[key]; dk=m[Math.floor(Math.random()*m.length)];
+  }
+  summonPuppy(dk);
+}
+function summonPuppy(dk) {
+  const item=ITEMS[dk];
+  S.puppyState='trotting'; S.puppyVisible=true;
+  puppy.innerHTML=puppySVG(true)+`<div id="item-carried">${item.emoji}</div>`;
+  puppy.style.left=(S.W+80)+'px'; puppy.style.bottom=(S.gBottom-5)+'px';
+  puppy.classList.add('visible','trotting');
+  setTimeout(()=>{ puppy.style.transition='left 1.2s cubic-bezier(.4,0,.2,1)'; puppy.style.left=(S.gX-75)+'px'; },50);
+  setTimeout(()=>{ puppy.classList.remove('trotting'); S.puppyState='arrived'; deliverItem(dk); setTimeout(()=>sendPuppyHome(),2800); },1350);
+}
+function deliverItem(key) {
+  const item=ITEMS[key];
+  S.state=item.type==='pasta'?'eating':item.type==='cocktail'?'drinking':'reacting';
+  guppy.innerHTML=guppySVG(S.state,false); adjustHappiness(item.delta);
+  showBubble(item.delta>0?`${item.emoji} ${item.label} 😍`:`${item.emoji} ${item.label} 😤`);
+  if(item.delta<0) showToast('Oh no, wrong order! 🐾💨',2200);
+  if(S.needsRecovery) S.needsRecovery=false;
+  setTimeout(()=>{ S.state='idle'; guppy.innerHTML=guppySVG('idle',false); },2500);
+}
+function sendPuppyHome() {
+  puppy.classList.add('trotting'); puppy.innerHTML=puppySVG(false);
+  puppy.style.transition='left 1.0s cubic-bezier(.4,0,.2,1)'; puppy.style.left=(S.W+80)+'px';
+  setTimeout(()=>{ puppy.classList.remove('visible','trotting'); S.puppyVisible=false; S.puppyState='idle'; },1100);
+}
+
+// ── NAP ──
+function startNap() {
+  if(S.state==='napping'){showToast('Already napping! 💤');return;}
+  S.state='napping'; S.puppyState='trotting'; S.puppyVisible=true;
+  puppy.innerHTML=puppySVG(true)+`<div id="item-carried">🧺</div>`;
+  puppy.style.left=(S.W+80)+'px'; puppy.style.bottom=(S.gBottom-5)+'px';
+  puppy.classList.add('visible','trotting');
+  setTimeout(()=>{ puppy.style.transition='left 1.2s cubic-bezier(.4,0,.2,1)'; puppy.style.left=(S.gX-75)+'px'; },50);
+  setTimeout(()=>{
+    puppy.classList.remove('trotting'); S.puppyState='arrived';
+    guppy.classList.remove('walking','running'); guppy.classList.add('napping');
+    guppy.innerHTML=guppySVG('napping',false);
+    blanket.style.display='block'; blanket.style.position='absolute';
+    zzzWrap.style.display='block'; syncOverlays();
+    showBubble('💤 Napping~ so cozy 🌙',5000);
+    setTimeout(()=>sendPuppyHome(),2200);
+    S.napTimer=setTimeout(wakeUp,5200);
+  },1350);
+}
+function wakeUp() {
+  S.state='idle'; guppy.classList.remove('napping');
+  guppy.innerHTML=guppySVG('idle',false);
+  blanket.style.display='none'; zzzWrap.style.display='none';
+  adjustHappiness(+40); showBubble('😊 Feeling refreshed!',2200);
+}
+
+// ── INSECTS ──
+function spawnInsect() {
+  if(S.insectActive||S.state==='napping') return;
+  S.insectActive=true;
+  const isBee=Math.random()>.5; S.insectType=isBee?'bee':'fly';
+  const el=document.createElement('div'); el.className='insect';
+  el.textContent=isBee?'🐝':'🪰';
+  el.style.left  =(S.gX+30+Math.random()*60-30)+'px';
+  el.style.bottom=(S.gBottom+60+Math.random()*40)+'px';
+  el.style.position='absolute';
+  world.appendChild(el); S.insectEl=el;
+  setTimeout(()=>{
+    if(!S.insectActive) return;
+    S.state='panicking'; guppy.classList.add('running');
+    guppy.innerHTML=guppySVG('panicking',false);
+    showBubble(`😱 A ${isBee?'bee':'fly'}!!!! HELP!`,99999);
+    adjustHappiness(-15);
+    netBtn.style.display='block';
+    startPanicCircle();
+  },600);
+  el.addEventListener('click',()=>swingNet());
+  el.addEventListener('touchstart',()=>swingNet(),{passive:true});
+}
+function startPanicCircle() {
+  let angle=0; const cx=S.gX,cy=S.gBottom,r=45;
+  S._panicInterval=setInterval(()=>{
+    if(S.state!=='panicking'){clearInterval(S._panicInterval);return;}
+    angle+=0.22;
+    S.gX=cx+Math.cos(angle)*r; S.gBottom=cy+Math.sin(angle)*r*0.4;
+    guppy.style.transition='none'; guppy.style.left=S.gX+'px'; guppy.style.bottom=S.gBottom+'px';
+    syncOverlays();
+  },60);
+}
+
+// ── NET SWING ──
+function swingNet() {
+  if(!S.insectActive) return;
+  S.insectActive=false;
+  // Animate net at insect position
+  if(S.insectEl) {
+    const na=document.createElement('div'); na.className='net-anim'; na.textContent='🥅';
+    na.style.cssText=`left:${parseFloat(S.insectEl.style.left)-12}px;bottom:${parseFloat(S.insectEl.style.bottom)-12}px;position:absolute;`;
+    world.appendChild(na); setTimeout(()=>na.remove(),750);
+    S.insectEl.style.animation='none'; S.insectEl.style.transition='all .5s';
+    S.insectEl.style.transform='translate(60px,-100px) scale(0) rotate(360deg)';
+    S.insectEl.style.opacity='0';
+    setTimeout(()=>{ if(S.insectEl){S.insectEl.remove();S.insectEl=null;} },600);
+  }
+  netBtn.style.display='none';
+  clearInterval(S._panicInterval);
+  const wt=S.insectType;
+  S.state='recovering'; S.needsRecovery=true;
+  guppy.classList.remove('running'); guppy.innerHTML=guppySVG('idle',false);
+  bubble.style.display='none';
+  showBubble(`🥅 Got the ${wt}! Phew! 😮‍💨`,2800);
+  adjustHappiness(+5);
+  showToast(`Nice catch! 🥅 Guppy still needs pasta, a drink & a nap to fully recover 💛`,3500);
+  S.gX=S.W*.42; S.gBottom=S.drawerH+(S.H-S.drawerH)*.12;
+  positionGuppy(true); syncOverlays();
+  setTimeout(()=>{ if(S.state==='recovering') S.state='idle'; },3600);
+}
+
+// ── WANDER ──
+function randomWander() {
+  if(S.state!=='idle') return;
+  S.state='walking'; guppy.classList.add('walking');
+  const nx=S.W*(.18+Math.random()*.52); const mir=nx<S.gX;
+  guppy.innerHTML=guppySVG('walking',mir);
+  guppy.style.transition='left .9s cubic-bezier(.4,0,.2,1)';
+  S.gX=nx; guppy.style.left=S.gX+'px';
+  setTimeout(()=>{ guppy.classList.remove('walking'); S.state='idle'; guppy.innerHTML=guppySVG('idle',false); syncOverlays(); },1100);
+}
+
+// ── DECAY ──
+function decayLoop() {
+  if(S.state!=='panicking') adjustHappiness(-1);
+  if(S.happiness<=0) showToast('😭 Guppy is so sad! Please help her!',3000);
+}
+
+// ── INSECTS SCHEDULE ──
+function scheduleInsect() {
+  const d=18000+Math.random()*22000;
+  setTimeout(()=>{ spawnInsect(); scheduleInsect(); },d);
+}
+
+// ── START ──
+function startGame() {
+  document.getElementById('title').style.display='none';
+  buildWorld(); updateHUD(); syncOverlays();
+  setInterval(decayLoop,8000);
+  setInterval(()=>{ if(Math.random()<.35) randomWander(); },4500);
+  scheduleInsect();
+  setTimeout(()=>showBubble("Hi! I'm Guppy 🌸 Make me happy!",3000),800);
+}
+window.addEventListener('resize',()=>{ S.W=window.innerWidth; S.H=window.innerHeight; });
+</script>
+</body>
+</html>
